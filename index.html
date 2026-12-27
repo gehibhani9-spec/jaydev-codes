@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>jaydev-codes</title>
+<style>
+:root{--bg:#eef3f2;--fg:#10211f;--mute:#55706c;--panel:#fff;--line:#cddbd8}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1716;--fg:#e2efed;--mute:#8fa9a5;--panel:#132322;--line:#274240}}
+body{margin:0 auto;max-width:720px;padding:20px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+article{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:14px}
+h2{margin:0;font-size:17px;overflow-wrap:anywhere}p{color:var(--mute);margin:4px 0 8px}
+pre{margin:0;background:#10211f;color:#d8f0ec;padding:12px;border-radius:6px;overflow:auto;max-height:320px;cursor:pointer;font:13px/1.55 ui-monospace,monospace}
+</style></head><body>
+<h1>jaydev-codes</h1><p id="status" role="status">Loading codes…</p><div id="list"></div>
+<script>
+const REPO="gehibhani9-spec/jaydev-codes";
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+(async()=>{
+ const status=document.getElementById("status"),list=document.getElementById("list");
+ try{
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/codes`);
+  if(r.status===404){status.textContent="No codes yet.";return}
+  if(!r.ok)throw 0;
+  const files=(await r.json()).filter(f=>/\.(ino|cpp|h|txt)$/i.test(f.name));
+  status.textContent=files.length?"Tap a box to copy the code.":"No codes yet.";
+  for(const f of files){
+   const res=await fetch("codes/"+encodeURIComponent(f.name),{cache:"no-cache"}).then(x=>x.ok?x:fetch(f.download_url));
+   const code=await res.text();
+   const a=el("article"),note=el("p","Tap to copy"),pre=el("pre",code);
+   pre.tabIndex=0;
+   const copy=async()=>{try{await navigator.clipboard.writeText(code);note.textContent="Copied ✓"}catch{getSelection().selectAllChildren(pre);note.textContent="Selected. Now tap Copy."}setTimeout(()=>note.textContent="Tap to copy",4000)};
+   pre.onclick=copy;pre.onkeydown=e=>{if(e.key==="Enter")copy()};
+   a.append(el("h2",f.name.replace(/\.\w+$/,"")),note,pre);list.append(a);
+  }
+ }catch{status.textContent="Couldn't load the codes. Try again in a few minutes."}
+})();
+</script></body></html>
